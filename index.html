@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NSE Terminal — Indian Market Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ── Design Tokens ─────────────────────────────────── */
+    :root {
+      --bg-base:        #040810;
+      --bg-raised:      #070e1c;
+      --bg-card:        rgba(255,255,255,0.035);
+      --border:         rgba(255,255,255,0.07);
+      --border-bright:  rgba(255,255,255,0.13);
+      --green:          #00ff88;
+      --green-dim:      rgba(0,255,136,0.10);
+      --green-glow:     rgba(0,255,136,0.35);
+      --red:            #ff3358;
+      --red-dim:        rgba(255,51,88,0.10);
+      --blue:           #38bdf8;
+      --blue-dim:       rgba(56,189,248,0.10);
+      --amber:          #fbbf24;
+      --text-hi:        #eef2ff;
+      --text-mid:       #6b7a99;
+      --text-lo:        #2e3a52;
+      --mono:           'IBM Plex Mono', monospace;
+      --display:        'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-base);
+      color: var(--text-hi);
+      font-family: var(--mono);
+      overflow-x: hidden;
+    }
+
+    /* ── Scrollbars ─────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 3px; height: 3px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+    /* ── Grid background ────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(0,255,136,.018) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,136,.018) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+
+    /* ── Ambient glows ──────────────────────────────────── */
+    .glow-tl, .glow-br {
+      position: fixed; border-radius: 50%;
+      filter: blur(90px); pointer-events: none; z-index: 0;
+    }
+    .glow-tl { width: 520px; height: 520px; top: -180px; left: -180px;
+               background: radial-gradient(circle, rgba(0,255,136,.055) 0%, transparent 70%); }
+    .glow-br { width: 440px; height: 440px; bottom: -160px; right: -100px;
+               background: radial-gradient(circle, rgba(56,189,248,.045) 0%, transparent 70%); }
+
+    /* ── Glass card ─────────────────────────────────────── */
+    .glass {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .glass-deep {
+      background: rgba(4,8,16,0.60);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+    }
+
+    /* ── Neon text ──────────────────────────────────────── */
+    .txt-green { color: var(--green); }
+    .txt-red   { color: var(--red);   }
+    .txt-blue  { color: var(--blue);  }
+    .txt-amber { color: var(--amber); }
+    .txt-mid   { color: var(--text-mid); }
+    .txt-lo    { color: var(--text-lo);  }
+
+    .glow-green { text-shadow: 0 0 12px var(--green-glow); }
+    .glow-red   { text-shadow: 0 0 12px rgba(255,51,88,.45); }
+
+    /* ── Badges ─────────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 99px;
+      font-size: 10px; font-weight: 500; letter-spacing: .04em;
+    }
+    .badge-green { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,255,136,.2); }
+    .badge-red   { background: var(--red-dim);   color: var(--red);   border: 1px solid rgba(255,51,88,.2);  }
+    .badge-blue  { background: var(--blue-dim);  color: var(--blue);  border: 1px solid rgba(56,189,248,.2); }
+    .badge-amber { background: rgba(251,191,36,.1); color: var(--amber); border: 1px solid rgba(251,191,36,.25); }
+
+    /* ── Live dot ───────────────────────────────────────── */
+    .live-dot {
+      display: inline-block; width: 7px; height: 7px;
+      border-radius: 50%; background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse-dot 1.6s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { opacity:1; transform:scale(1); }
+      50%      { opacity:.35; transform:scale(.75); }
+    }
+
+    /* ── Page-load stagger ──────────────────────────────── */
+    .reveal { opacity: 0; transform: translateY(10px);
+              animation: reveal-in .55s ease forwards; }
+    @keyframes reveal-in {
+      to { opacity:1; transform:translateY(0); }
+    }
+    .delay-1 { animation-delay:.08s; }
+    .delay-2 { animation-delay:.16s; }
+    .delay-3 { animation-delay:.24s; }
+    .delay-4 { animation-delay:.32s; }
+    .delay-5 { animation-delay:.40s; }
+
+    /* ── Chat bubbles ───────────────────────────────────── */
+    @keyframes bubble-in {
+      from { opacity:0; transform:translateY(6px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .bubble { animation: bubble-in .28s ease; }
+
+    /* ── Thinking dots ──────────────────────────────────── */
+    @keyframes dot-bounce {
+      0%,80%,100% { transform:translateY(0);   opacity:.3; }
+      40%          { transform:translateY(-5px); opacity:1; }
+    }
+    .dot { display:inline-block; width:5px; height:5px; border-radius:50%;
+           background:var(--blue); }
+    .dot:nth-child(1) { animation: dot-bounce 1.1s infinite 0s;   }
+    .dot:nth-child(2) { animation: dot-bounce 1.1s infinite .18s;  }
+    .dot:nth-child(3) { animation: dot-bounce 1.1s infinite .36s;  }
+
+    /* ── Sector pill ────────────────────────────────────── */
+    .sector-pill {
+      padding: 3px 10px; border-radius: 99px; font-size: 11px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      transition: all .18s; cursor: default; white-space: nowrap;
+    }
+    .sector-pill:hover { background: rgba(255,255,255,0.08); }
+
+    /* ── Index card hover ───────────────────────────────── */
+    .idx-card { transition: transform .2s, background .2s; }
+    .idx-card:hover { transform: translateY(-2px);
+                      background: rgba(255,255,255,0.06) !important; }
+
+    /* ── Send button ────────────────────────────────────── */
+    #send-btn {
+      background: linear-gradient(135deg, var(--green), #00c96b);
+      box-shadow: 0 0 14px var(--green-glow);
+      transition: transform .15s, box-shadow .15s;
+    }
+    #send-btn:hover { transform: scale(1.08); box-shadow: 0 0 22px var(--green-glow); }
+    #send-btn:disabled { opacity: .45; pointer-events: none; }
+
+    /* ── Input focus ────────────────────────────────────── */
+    #chat-input:focus { border-color: rgba(56,189,248,.45) !important; outline: none; }
+
+    /* ── Chip hover ─────────────────────────────────────── */
+    .chip:hover { background:rgba(56,189,248,.12)!important;
+                  border-color:rgba(56,189,248,.3)!important;
+                  color:var(--blue)!important; }
+
+    /* ── Scan line animation on chart card ─────────────── */
+    @keyframes scan {
+      0%   { top: 0%; }
+      100% { top: 100%; }
+    }
+    .scan-line {
+      position: absolute; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(0,255,136,.2), transparent);
+      animation: scan 4s linear infinite; pointer-events: none; z-index: 5;
+    }
+
+    /* ── Responsive breakpoints ─────────────────────────── */
+    @media (max-width: 1024px) {
+      #main-grid { flex-direction: column !important; }
+      #left-col, #right-col { width: 100% !important; min-width: unset !important; max-height: 420px; }
+      #center-col { width: 100% !important; min-height: 420px; }
+    }
+    @media (max-width: 640px) {
+      #idx-grid { grid-template-columns: repeat(2,1fr) !important; }
+      #sector-strip { display: none; }
+    }
+
+    /* ── TradingView overrides ──────────────────────────── */
+    .tv-widget-copyright { display: none !important; }
+  </style>
+</head>
+
+<body>
+  <!-- Ambient glows -->
+  <div class="glow-tl"></div>
+  <div class="glow-br"></div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       WRAPPER
+  ════════════════════════════════════════════════════════════ -->
+  <div class="relative z-10 flex flex-col min-h-screen" style="max-width:1800px;margin:0 auto;padding:12px 14px;gap:10px">
+
+    <!-- ══════════════ TOPBAR ══════════════ -->
+    <header class="glass rounded-2xl reveal" style="padding:12px 20px">
+
+      <!-- Brand + clock row -->
+      <div class="flex items-center justify-between flex-wrap gap-3" style="margin-bottom:10px">
+        <div class="flex items-center gap-3">
+          <!-- Logo mark -->
+          <div style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--green),#00c96b);display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px var(--green-glow)">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+              <polyline points="1,14 5,9 9,11 14,5 17,2" stroke="#040810" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="13,2 17,2 17,6"            stroke="#040810" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-family:var(--display);font-weight:800;font-size:17px;letter-spacing:-.02em">
+              NSE <span class="txt-green">Terminal</span>
+            </div>
+            <div style="font-size:10px;color:var(--text-mid)">Indian Market Intelligence Platform</div>
+          </div>
+          <div class="badge badge-green" style="margin-left:4px">
+            <span class="live-dot" style="margin-right:5px"></span>LIVE
+          </div>
+        </div>
+
+        <!-- Right: clock + session info -->
+        <div class="flex items-center gap-4 flex-wrap">
+          <div style="font-size:11px;color:var(--text-mid)">
+            Session: <span id="session-state" class="txt-green">OPEN</span>
+          </div>
+          <div style="font-size:11px;color:var(--text-mid)">
+            IST &nbsp;<span id="clock" style="color:var(--text-hi)">--:--:--</span>
+          </div>
+          <div class="badge badge-blue">NSE · BSE · MCX</div>
+        </div>
+      </div>
+
+      <!-- Index cards -->
+      <div id="idx-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px">
+
+        <div class="idx-card glass rounded-xl" style="padding:10px 14px">
+          <div class="flex items-center justify-between" style="margin-bottom:4px">
+            <span style="font-size:10px;letter-spacing:.08em;color:var(--text-mid)">NIFTY 50</span>
+            <span id="n50-badge" class="badge badge-green">▲ +0.74%</span>
+          </div>
+          <div id="n50-val" class="txt-green glow-green" style="font-size:22px;font-weight:600">24,867.50</div>
+          <canvas id="sp-n50" height="22" style="width:100%;margin-top:4px;display:block"></canvas>
+        </div>
+
+        <div class="idx-card glass rounded-xl" style="padding:10px 14px">
+          <div class="flex items-center justify-between" style="margin-bottom:4px">
+            <span style="font-size:10px;letter-spacing:.08em;color:var(--text-mid)">SENSEX</span>
+            <span id="sx-badge" class="badge badge-green">▲ +0.61%</span>
+          </div>
+          <div id="sx-val" class="txt-green glow-green" style="font-size:22px;font-weight:600">81,432.10</div>
+          <canvas id="sp-sx" height="22" style="width:100%;margin-top:4px;display:block"></canvas>
+        </div>
+
+        <div class="idx-card glass rounded-xl" style="padding:10px 14px">
+          <div class="flex items-center justify-between" style="margin-bottom:4px">
+            <span style="font-size:10px;letter-spacing:.08em;color:var(--text-mid)">NIFTY BANK</span>
+            <span id="nb-badge" class="badge badge-red">▼ −0.38%</span>
+          </div>
+          <div id="nb-val" class="txt-red glow-red" style="font-size:22px;font-weight:600">51,204.75</div>
+          <canvas id="sp-nb" height="22" style="width:100%;margin-top:4px;display:block"></canvas>
+        </div>
+
+        <div class="idx-card glass rounded-xl" style="padding:10px 14px">
+          <div class="flex items-center justify-between" style="margin-bottom:4px">
+            <span style="font-size:10px;letter-spacing:.08em;color:var(--text-mid)">INDIA VIX</span>
+            <span class="badge badge-green">▼ −1.20%</span>
+          </div>
+          <div style="font-size:22px;font-weight:600;color:var(--blue)">13.42</div>
+          <canvas id="sp-vix" height="22" style="width:100%;margin-top:4px;display:block"></canvas>
+        </div>
+      </div>
+
+      <!-- TradingView Ticker Tape -->
+      <div style="border-radius:12px;overflow:hidden;border:1px solid var(--border)">
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+          {
+            "symbols": [
+              {"proName":"NSE:NIFTY",    "title":"Nifty 50"},
+              {"proName":"BSE:SENSEX",   "title":"Sensex"},
+              {"proName":"NSE:RELIANCE", "title":"Reliance"},
+              {"proName":"NSE:HDFCBANK", "title":"HDFC Bank"},
+              {"proName":"NSE:ICICIBANK","title":"ICICI Bank"},
+              {"proName":"NSE:TCS",      "title":"TCS"},
+              {"proName":"NSE:INFY",     "title":"Infosys"},
+              {"proName":"NSE:SBIN",     "title":"SBI"},
+              {"proName":"NSE:WIPRO",    "title":"Wipro"},
+              {"proName":"NSE:ADANIENT", "title":"Adani Ent"}
+            ],
+            "showSymbolLogo": true,
+            "isTransparent": true,
+            "displayMode": "adaptive",
+            "colorTheme": "dark",
+            "locale": "in"
+          }
+          </script>
+        </div>
+      </div>
+
+      <!-- Sector strip -->
+      <div id="sector-strip" class="flex items-center gap-2 flex-wrap" style="margin-top:10px">
+        <span style="font-size:10px;color:var(--text-mid);margin-right:4px">SECTORS</span>
+        <span class="sector-pill txt-green">IT ▲1.4%</span>
+        <span class="sector-pill txt-green">FMCG ▲0.9%</span>
+        <span class="sector-pill txt-red">METAL ▼1.1%</span>
+        <span class="sector-pill txt-green">PHARMA ▲0.5%</span>
+        <span class="sector-pill txt-red">AUTO ▼0.3%</span>
+        <span class="sector-pill txt-green">ENERGY ▲2.1%</span>
+        <span class="sector-pill txt-red">REALTY ▼0.7%</span>
+        <span class="sector-pill txt-green">PSU BANK ▲1.8%</span>
+        <span class="sector-pill txt-green">OIL & GAS ▲0.6%</span>
+      </div>
+    </header>
+
+    <!-- ══════════════ MAIN 3-COL GRID ══════════════ -->
+    <div id="main-grid" class="flex gap-2.5 flex-1" style="min-height:0">
+
+      <!-- ───── LEFT SIDEBAR 20% ───── -->
+      <div id="left-col" class="glass rounded-2xl flex flex-col reveal delay-2"
+           style="width:20%;min-width:240px;min-height:580px;overflow:hidden">
+
+        <!-- Header -->
+        <div class="flex items-center gap-2" style="padding:12px 14px 10px;border-bottom:1px solid var(--border);flex-shrink:0">
+          <span class="live-dot"></span>
+          <span style="font-size:12px;font-weight:600;letter-spacing:.02em">Market News</span>
+          <span class="badge badge-blue" style="margin-left:auto">India · Stocks</span>
+        </div>
+
+        <!-- TradingView Market Overview / News Widget -->
+        <div class="flex-1" style="overflow:hidden;min-height:0">
+          <div class="tradingview-widget-container" style="height:100%;width:100%">
+            <div class="tradingview-widget-container__widget" style="height:100%;width:100%"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-timeline.js" async>
+            {
+              "feedMode":      "market",
+              "market":        "stock",
+              "isTransparent": true,
+              "displayMode":   "adaptive",
+              "width":         "100%",
+              "height":        "100%",
+              "colorTheme":    "dark",
+              "locale":        "in"
+            }
+            </script>
+          </div>
+        </div>
+
+        <!-- Top movers mini table -->
+        <div style="padding:10px 12px;border-top:1px solid var(--border);flex-shrink:0">
+          <div style="font-size:10px;color:var(--text-mid);letter-spacing:.06em;margin-bottom:6px">TOP MOVERS</div>
+          <div id="movers-list" style="display:flex;flex-direction:column;gap:4px"></div>
+        </div>
+      </div>
+
+      <!-- ───── CENTER 60% ───── -->
+      <div id="center-col" class="glass-deep rounded-2xl flex flex-col reveal delay-3"
+           style="flex:1;min-height:580px;overflow:hidden;position:relative">
+
+        <!-- Scan line overlay -->
+        <div class="scan-line"></div>
+
+        <!-- Chart toolbar -->
+        <div style="padding:11px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;gap:12px;flex-wrap:wrap">
+
+          <div class="flex items-center gap-3">
+            <span class="live-dot"></span>
+            <span style="font-family:var(--display);font-weight:700;font-size:13px">Advanced Chart</span>
+            <span id="chart-label" class="badge badge-blue">NSE:NIFTY · Daily</span>
+          </div>
+
+          <!-- Interval buttons -->
+          <div class="flex items-center gap-1.5 flex-wrap" id="iv-btns">
+            <span style="font-size:10px;color:var(--text-mid)">Interval:</span>
+            <button data-iv="1"  data-lbl="1m"     onclick="changeChart(this)" class="iv-btn">1m</button>
+            <button data-iv="5"  data-lbl="5m"     onclick="changeChart(this)" class="iv-btn">5m</button>
+            <button data-iv="15" data-lbl="15m"    onclick="changeChart(this)" class="iv-btn">15m</button>
+            <button data-iv="60" data-lbl="1h"     onclick="changeChart(this)" class="iv-btn">1h</button>
+            <button data-iv="D"  data-lbl="Daily"  onclick="changeChart(this)" class="iv-btn iv-active" id="iv-D">1D</button>
+            <button data-iv="W"  data-lbl="Weekly" onclick="changeChart(this)" class="iv-btn">1W</button>
+          </div>
+
+          <!-- Symbol buttons -->
+          <div class="flex items-center gap-1.5 flex-wrap" id="sym-btns">
+            <span style="font-size:10px;color:var(--text-mid)">Symbol:</span>
+            <button data-sym="NSE:NIFTY"    onclick="changeSym(this)" class="sym-btn sym-active">NIFTY</button>
+            <button data-sym="BSE:SENSEX"   onclick="changeSym(this)" class="sym-btn">SENSEX</button>
+            <button data-sym="NSE:RELIANCE" onclick="changeSym(this)" class="sym-btn">RELIANCE</button>
+            <button data-sym="NSE:HDFCBANK" onclick="changeSym(this)" class="sym-btn">HDFCBANK</button>
+            <button data-sym="NSE:ICICIBANK"onclick="changeSym(this)" class="sym-btn">ICICIBANK</button>
+          </div>
+        </div>
+
+        <!-- TradingView Advanced Chart -->
+        <div class="flex-1" style="min-height:0;overflow:hidden">
+          <div class="tradingview-widget-container" style="height:100%;width:100%">
+            <div id="tv-chart" style="height:calc(100% - 26px);width:100%"></div>
+            <div class="tradingview-widget-copyright" style="padding:3px 10px;background:rgba(0,0,0,.45)">
+              <a href="https://www.tradingview.com/" target="_blank" rel="noopener"
+                 style="font-size:10px;color:var(--text-lo);text-decoration:none;font-family:var(--mono)">
+                Powered by TradingView
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom stats bar -->
+        <div style="padding:8px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:16px;flex-wrap:wrap;flex-shrink:0">
+          <div style="font-size:10px;color:var(--text-mid)">
+            Open <span style="color:var(--text-hi)">24,610.25</span>
+          </div>
+          <div style="font-size:10px;color:var(--text-mid)">
+            High <span class="txt-green">24,891.30</span>
+          </div>
+          <div style="font-size:10px;color:var(--text-mid)">
+            Low <span class="txt-red">24,554.60</span>
+          </div>
+          <div style="font-size:10px;color:var(--text-mid)">
+            Prev Close <span style="color:var(--text-hi)">24,683.90</span>
+          </div>
+          <div style="font-size:10px;color:var(--text-mid)">
+            Vol <span style="color:var(--text-hi)">148.4 Cr</span>
+          </div>
+          <div style="margin-left:auto;font-size:10px;color:var(--text-mid)">
+            52W H <span class="txt-green">26,277.35</span>
+            &nbsp; L <span class="txt-red">21,964.60</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ───── RIGHT SIDEBAR 20% ───── -->
+      <div id="right-col" class="glass rounded-2xl flex flex-col reveal delay-4"
+           style="width:20%;min-width:260px;min-height:580px;overflow:hidden">
+
+        <!-- ── NiftyBot Header ── -->
+        <div style="padding:12px 14px 11px;border-bottom:1px solid var(--border);flex-shrink:0">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <!-- Avatar -->
+              <div style="position:relative">
+                <div style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#38bdf8,#7b61ff);display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 0 14px rgba(56,189,248,.3)">🤖</div>
+                <span class="live-dot" style="position:absolute;bottom:-1px;right:-1px;width:9px;height:9px;border:2px solid var(--bg-raised)"></span>
+              </div>
+              <div>
+                <div style="font-family:var(--display);font-weight:700;font-size:13px">
+                  Nifty<span class="txt-blue">Bot</span>
+                </div>
+                <div style="font-size:9px;color:var(--text-mid)">Demo Mode · No API Key</div>
+              </div>
+            </div>
+            <span class="badge badge-amber">DEMO</span>
+          </div>
+
+          <!-- ════════════════════════════════════════════════════════
+               ✦  REAL AI EMBED SLOT  ✦
+               ════════════════════════════════════════════════════════
+               Replace this JS bot with a REAL AI by pasting your
+               embed script from one of these providers:
+
+               ❶ DANTE AI  (app.dante-ai.com)
+                  → Create chatbot → Embed → Copy <script> tag
+                  → Paste it HERE (below this comment block)
+
+               ❷ CHATBASE  (chatbase.co)
+                  → Dashboard → Connect → Embed on website
+                  → Paste the <script> snippet HERE
+
+               ❸ TIDIO / CRISP / INTERCOM
+                  → Paste their standard <script> embed HERE
+
+               After pasting, set DEMO_MODE = false (line ~740)
+               to hide the simulation logic.
+               ════════════════════════════════════════════════════════ -->
+          <!-- 🔌 PASTE REAL AI EMBED BELOW THIS LINE ↓ -->
+
+          <!-- 🔌 END REAL AI EMBED ↑ -->
+        </div>
+
+        <!-- ── Chat messages ── -->
+        <div id="chat-box" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth">
+
+          <!-- Welcome -->
+          <div class="bubble flex gap-2 items-start">
+            <div style="width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,#38bdf8,#7b61ff);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px">🤖</div>
+            <div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18);border-radius:14px 14px 14px 2px;padding:9px 12px;font-size:11px;line-height:1.65;max-width:88%;color:var(--text-hi)">
+              Namaste! 🙏 I'm <strong>NiftyBot</strong> — your Indian market assistant.<br><br>
+              Ask me about <span class="txt-green">NSE/BSE stocks</span>, indices, sectors, IPOs, or market concepts.
+            </div>
+          </div>
+
+          <!-- Demo disclaimer -->
+          <div style="margin:0 2px;padding:9px 11px;border-radius:10px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.22)">
+            <div class="flex items-center gap-1.5" style="margin-bottom:3px">
+              <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M6 1L1 10h10L6 1z" stroke="#fbbf24" stroke-width="1.3"/><line x1="6" y1="4.5" x2="6" y2="7.5" stroke="#fbbf24" stroke-width="1.3" stroke-linecap="round"/><circle cx="6" cy="9" r=".6" fill="#fbbf24"/></svg>
+              <span style="font-size:9px;font-weight:600;color:var(--amber);letter-spacing:.04em">DEMO MODE</span>
+            </div>
+            <p style="font-size:10px;color:rgba(251,191,36,.75);line-height:1.5">
+              Simulated responses only. Connect <strong>Dante AI</strong> for live brain power.
+            </p>
+          </div>
+
+          <!-- Quick chips -->
+          <div id="chip-row" style="display:flex;flex-wrap:wrap;gap:5px;padding:0 2px">
+            <button onclick="sendChip(this)" class="chip" style="font-size:10px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-mid);cursor:pointer;transition:all .18s">📈 Nifty outlook?</button>
+            <button onclick="sendChip(this)" class="chip" style="font-size:10px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-mid);cursor:pointer;transition:all .18s">💰 Is Reliance a buy?</button>
+            <button onclick="sendChip(this)" class="chip" style="font-size:10px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-mid);cursor:pointer;transition:all .18s">🏦 Best IT stocks?</button>
+            <button onclick="sendChip(this)" class="chip" style="font-size:10px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-mid);cursor:pointer;transition:all .18s">📉 Why is VIX low?</button>
+            <button onclick="sendChip(this)" class="chip" style="font-size:10px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-mid);cursor:pointer;transition:all .18s">📐 What is P/E ratio?</button>
+          </div>
+        </div>
+
+        <!-- ── Input bar ── -->
+        <div style="padding:10px 12px 12px;border-top:1px solid var(--border);flex-shrink:0">
+          <div class="flex gap-2 items-end">
+            <textarea id="chat-input" rows="1" maxlength="220"
+              placeholder="Ask about any stock or index…"
+              onkeydown="handleKey(event)"
+              onfocus="this.style.borderColor='rgba(56,189,248,.4)'"
+              onblur="this.style.borderColor='rgba(255,255,255,.09)'"
+              style="flex:1;resize:none;border-radius:12px;padding:9px 12px;font-size:11px;font-family:var(--mono);background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:var(--text-hi);max-height:76px;overflow-y:auto;scrollbar-width:none;line-height:1.5;transition:border-color .2s"></textarea>
+            <button id="send-btn" onclick="sendMessage()"
+              style="width:36px;height:36px;border-radius:11px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M13 7L1 1.5l2.3 5.5L1 12.5 13 7z" fill="#040810"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center justify-between" style="margin-top:5px;padding:0 1px">
+            <span style="font-size:9px;color:var(--text-lo)">⚠️ Educational only · Not financial advice</span>
+            <span id="char-count" style="font-size:9px;color:var(--text-lo)">0/220</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════ BOTTOM STRIP ══════════════ -->
+    <div class="reveal delay-5" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+
+      <!-- Top Gainers -->
+      <div class="glass rounded-2xl" style="padding:12px 14px">
+        <div class="flex items-center gap-2" style="margin-bottom:8px">
+          <span style="width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 6px var(--green);display:inline-block"></span>
+          <span style="font-size:11px;font-weight:600">Top Gainers</span>
+        </div>
+        <div id="gainers" style="display:flex;flex-direction:column;gap:4px"></div>
+      </div>
+
+      <!-- Top Losers -->
+      <div class="glass rounded-2xl" style="padding:12px 14px">
+        <div class="flex items-center gap-2" style="margin-bottom:8px">
+          <span style="width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red);display:inline-block"></span>
+          <span style="font-size:11px;font-weight:600">Top Losers</span>
+        </div>
+        <div id="losers" style="display:flex;flex-direction:column;gap:4px"></div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer style="text-align:center;padding:6px 0 4px;font-size:9px;color:var(--text-lo)">
+      NSE Terminal v2.0 &nbsp;·&nbsp; Data for demo purposes only &nbsp;·&nbsp; Not financial advice &nbsp;·&nbsp; Built with TradingView Widgets
+    </footer>
+  </div><!-- /wrapper -->
+
+  <!-- ══════════════════════════════════════════════════════════
+       STYLES: button states (injected here to avoid Tailwind purge)
+  ══════════════════════════════════════════════════════════════ -->
+  <style>
+    .iv-btn {
+      font-family: var(--mono); font-size: 10px; padding: 3px 9px;
+      border-radius: 8px; border: 1px solid var(--border); cursor: pointer;
+      color: var(--text-mid); background: rgba(255,255,255,.04); transition: all .16s;
+    }
+    .iv-btn:hover { background: rgba(255,255,255,.08); }
+    .iv-active, .iv-btn.iv-active {
+      color: var(--green) !important; background: var(--green-dim) !important;
+      border-color: rgba(0,255,136,.28) !important;
+    }
+    .sym-btn {
+      font-family: var(--mono); font-size: 10px; padding: 3px 9px;
+      border-radius: 8px; border: 1px solid var(--border); cursor: pointer;
+      color: var(--text-mid); background: rgba(255,255,255,.04); transition: all .16s;
+    }
+    .sym-btn:hover { background: rgba(255,255,255,.08); }
+    .sym-active, .sym-btn.sym-active {
+      color: var(--blue) !important; background: var(--blue-dim) !important;
+      border-color: rgba(56,189,248,.28) !important;
+    }
+  </style>
+
+  <!-- TradingView library -->
+  <script src="https://s3.tradingview.com/tv.js"></script>
+
+  <script>
+  // ════════════════════════════════════════════════════════════
+  //  CLOCK
+  // ════════════════════════════════════════════════════════════
+  function updateClock() {
+    const t = new Date().toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour12:false});
+    document.getElementById('clock').textContent = t;
+    // Simple session state (9:15–15:30 IST weekdays)
+    const now = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'}));
+    const h = now.getHours(), m = now.getMinutes(), d = now.getDay();
+    const open = (d>=1&&d<=5) && (h>9||(h===9&&m>=15)) && (h<15||(h===15&&m<=30));
+    const el = document.getElementById('session-state');
+    el.textContent = open ? 'OPEN' : 'CLOSED';
+    el.style.color  = open ? 'var(--green)' : 'var(--red)';
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ════════════════════════════════════════════════════════════
+  //  SPARKLINES
+  // ════════════════════════════════════════════════════════════
+  function rnd(base, steps, vol) {
+    const d=[base];
+    for(let i=1;i<steps;i++) d.push(d[i-1]+(Math.random()-.49)*vol);
+    return d;
+  }
+  function drawSpark(id, data, color) {
+    const c = document.getElementById(id);
+    if(!c) return;
+    const W = c.offsetWidth||200, H = 22;
+    c.width=W; c.height=H;
+    const ctx=c.getContext('2d');
+    const mn=Math.min(...data), mx=Math.max(...data), rng=mx-mn||1;
+    const pts=data.map((v,i)=>[i/(data.length-1)*W, H-2-((v-mn)/rng)*(H-4)]);
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,color+'30'); g.addColorStop(1,'transparent');
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0],pts[0][1]);
+    pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+    ctx.fillStyle=g; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0],pts[0][1]);
+    pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));
+    ctx.strokeStyle=color; ctx.lineWidth=1.6; ctx.stroke();
+  }
+  window.addEventListener('load',()=>{
+    drawSpark('sp-n50', rnd(24600,30,45),  '#00ff88');
+    drawSpark('sp-sx',  rnd(81200,30,130), '#00ff88');
+    drawSpark('sp-nb',  rnd(51300,30,65),  '#ff3358');
+    drawSpark('sp-vix', rnd(13.5, 30,.35), '#38bdf8');
+  });
+
+  // ════════════════════════════════════════════════════════════
+  //  LIVE INDEX TICKS (simulated)
+  // ════════════════════════════════════════════════════════════
+  const IDX = {
+    n50: { v:24867.50, base:24685, elV:'n50-val', elB:'n50-badge' },
+    sx:  { v:81432.10, base:80945, elV:'sx-val',  elB:'sx-badge'  },
+    nb:  { v:51204.75, base:51400, elV:'nb-val',  elB:'nb-badge'  },
+  };
+  function tickAll() {
+    Object.entries(IDX).forEach(([,idx])=>{
+      idx.v += (Math.random()-.48)*9;
+      const chg = (idx.v-idx.base)/idx.base*100;
+      const up  = chg>=0;
+      const vEl = document.getElementById(idx.elV);
+      const bEl = document.getElementById(idx.elB);
+      if(!vEl||!bEl) return;
+      vEl.textContent = idx.v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+      vEl.className   = up ? 'txt-green glow-green' : 'txt-red glow-red';
+      vEl.style.fontSize='22px'; vEl.style.fontWeight='600';
+      bEl.textContent = `${up?'▲':'▼'} ${up?'+':''}${chg.toFixed(2)}%`;
+      bEl.className   = `badge ${up?'badge-green':'badge-red'}`;
+    });
+  }
+  setInterval(tickAll, 2400);
+
+  // ════════════════════════════════════════════════════════════
+  //  TRADINGVIEW ADVANCED CHART
+  // ════════════════════════════════════════════════════════════
+  let _sym = 'NSE:NIFTY', _iv = 'D';
+
+  function buildChart() {
+    if(!window.TradingView) return;
+    const el = document.getElementById('tv-chart');
+    if(!el) return;
+    el.innerHTML = '';
+    new TradingView.widget({
+      container_id     : 'tv-chart',
+      autosize         : true,
+      symbol           : _sym,
+      interval         : _iv,
+      timezone         : 'Asia/Kolkata',
+      theme            : 'dark',
+      style            : '1',
+      locale           : 'in',
+      toolbar_bg       : '#070e1c',
+      backgroundColor  : 'rgba(4,8,16,0)',
+      gridColor        : 'rgba(255,255,255,0.025)',
+      enable_publishing: false,
+      hide_side_toolbar: false,
+      allow_symbol_change: true,
+      save_image       : false,
+      studies          : ['RSI@tv-basicstudies','MACD@tv-basicstudies','BB@tv-basicstudies'],
+      withdateranges   : true,
+      show_popup_button: true,
+    });
+    // update label
+    const ivMap={1:'1m',5:'5m',15:'15m',60:'1h',D:'Daily',W:'Weekly'};
+    const lbl=document.getElementById('chart-label');
+    if(lbl) lbl.textContent=`${_sym.split(':')[1]} · ${ivMap[_iv]||_iv}`;
+  }
+
+  function changeChart(btn) {
+    document.querySelectorAll('.iv-btn').forEach(b=>{
+      b.classList.remove('iv-active');
+    });
+    btn.classList.add('iv-active');
+    _iv = btn.dataset.iv;
+    buildChart();
+  }
+
+  function changeSym(btn) {
+    document.querySelectorAll('.sym-btn').forEach(b=>{
+      b.classList.remove('sym-active');
+    });
+    btn.classList.add('sym-active');
+    _sym = btn.dataset.sym;
+    buildChart();
+  }
+
+  // Boot: wait for TradingView lib
+  (function waitTV(n){
+    if(window.TradingView && window.TradingView.widget) { buildChart(); }
+    else if(n>0) { setTimeout(()=>waitTV(n-1), 400); }
+  })(30);
+
+  // ════════════════════════════════════════════════════════════
+  //  TOP MOVERS
+  // ════════════════════════════════════════════════════════════
+  const GAINERS = [
+    {s:'ADANIGREEN', p:'₹1,842',  c:'+4.22%'},
+    {s:'SUNPHARMA',  p:'₹1,612',  c:'+2.87%'},
+    {s:'INFY',       p:'₹1,798',  c:'+2.14%'},
+    {s:'HCLTECH',    p:'₹1,564',  c:'+1.93%'},
+    {s:'SBIN',       p:'₹814',    c:'+1.71%'},
+  ];
+  const LOSERS = [
+    {s:'TATASTEEL',  p:'₹143',    c:'−2.34%'},
+    {s:'MARUTI',     p:'₹11,240', c:'−1.58%'},
+    {s:'NMDC',       p:'₹218',    c:'−1.41%'},
+    {s:'DLF',        p:'₹882',    c:'−1.22%'},
+    {s:'GODREJPROP', p:'₹2,450',  c:'−0.97%'},
+  ];
+
+  function renderMovers(data, elId, isGain) {
+    const el = document.getElementById(elId);
+    if(!el) return;
+    el.innerHTML = data.map(r=>`
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.05)">
+        <span style="font-size:10px;font-weight:600">${r.s}</span>
+        <div style="display:flex;gap:10px">
+          <span style="font-size:10px;color:var(--text-mid)">${r.p}</span>
+          <span style="font-size:10px;font-weight:600;color:${isGain?'var(--green)':'var(--red)'}">${r.c}</span>
+        </div>
+      </div>`).join('');
+  }
+  renderMovers(GAINERS,'gainers',true);
+  renderMovers(LOSERS, 'losers', false);
+
+  // Mini movers in left sidebar
+  const ALL_MOVERS = [
+    {s:'ADANIGREEN',c:'+4.22%',g:true},{s:'SUNPHARMA',c:'+2.87%',g:true},
+    {s:'TATASTEEL', c:'−2.34%',g:false},{s:'MARUTI',   c:'−1.58%',g:false},
+    {s:'INFY',      c:'+2.14%',g:true},
+  ];
+  (function(){
+    const el=document.getElementById('movers-list');
+    if(!el)return;
+    el.innerHTML=ALL_MOVERS.map(r=>`
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:10px;color:var(--text-mid)">${r.s}</span>
+        <span style="font-size:10px;font-weight:600;color:${r.g?'var(--green)':'var(--red)'}">${r.c}</span>
+      </div>`).join('');
+  })();
+
+  // ════════════════════════════════════════════════════════════
+  //  NIFTYBOT AI — SIMULATION ENGINE
+  //  ─────────────────────────────────────────────────────────
+  //  HOW TO CONNECT A REAL AI:
+  //
+  //  ① Set DEMO_MODE = false
+  //  ② Paste your Dante AI / Chatbase <script> tag in the
+  //     EMBED SLOT in the HTML (marked with 🔌 comments)
+  //  ③ Or, fill in LIVE_API_KEY below to use Anthropic Claude
+  //  ─────────────────────────────────────────────────────────
+  const DEMO_MODE   = true;   // ← set false when using real AI
+  const LIVE_API_KEY = '';    // ← paste Anthropic API key here
+  const DANTE_KEY    = '';    // ← paste Dante AI key here
+  const CHATBASE_ID  = '';    // ← paste Chatbase Bot ID here
+  // ════════════════════════════════════════════════════════════
+
+  // Knowledge base: keyword → topic context
+  const KB = [
+    { k:['reliance','ril'],            icon:'🛢️', t:'Reliance Industries (NSE: RELIANCE)' },
+    { k:['tcs','tata consultancy'],    icon:'💻', t:'TCS (NSE: TCS)' },
+    { k:['infosys','infy'],            icon:'💻', t:'Infosys (NSE: INFY)' },
+    { k:['hdfc','hdfcbank'],           icon:'🏦', t:'HDFC Bank (NSE: HDFCBANK)' },
+    { k:['icici','icicibank'],         icon:'🏦', t:'ICICI Bank (NSE: ICICIBANK)' },
+    { k:['sbi','state bank'],          icon:'🏦', t:'SBI (NSE: SBIN)' },
+    { k:['wipro'],                     icon:'💻', t:'Wipro (NSE: WIPRO)' },
+    { k:['adani'],                     icon:'⚡', t:'Adani Group' },
+    { k:['nifty50','nifty 50','nifty'],icon:'📊', t:'Nifty 50 Index' },
+    { k:['sensex','bse'],              icon:'📈', t:'BSE Sensex' },
+    { k:['bank nifty','nifty bank'],   icon:'🏦', t:'Nifty Bank Index' },
+    { k:['gold','sgb'],                icon:'🥇', t:'Gold / Sovereign Gold Bonds' },
+    { k:['ipo'],                       icon:'🆕', t:'Upcoming IPO' },
+    { k:['vix','india vix'],           icon:'📉', t:'India VIX' },
+    { k:['p/e','pe ratio','price to earnings'], icon:'📐', t:'P/E Ratio' },
+    { k:['fii','dii','foreign'],       icon:'🌏', t:'FII/DII Activity' },
+    { k:['rbi','repo','rate hike'],    icon:'🏛️', t:'RBI Monetary Policy' },
+    { k:['support','resistance','target','level'], icon:'📏', t:'Technical Levels' },
+    { k:['buy','good buy','invest','should i'], icon:'🤔', t:'Investment Analysis' },
+    { k:['sell','exit','book profit'], icon:'💸', t:'Exit Strategy' },
+    { k:['sector','it sector','pharma','auto'], icon:'🏭', t:'Sector Analysis' },
+    { k:['options','derivatives','fut'],icon:'🔢', t:'Futures & Options' },
+    { k:['sip','mutual fund'],         icon:'💼', t:'Mutual Funds / SIP' },
+  ];
+
+  function buildReply(msg) {
+    const q = msg.toLowerCase();
+    const match = KB.find(e => e.k.some(kw => q.includes(kw)));
+
+    // ── Standard disclaimer footer ──────────────────────────
+    const footer = `
+      <div style="margin-top:9px;padding:7px 10px;border-radius:9px;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.22)">
+        <span style="font-size:9.5px;color:rgba(251,191,36,.8);line-height:1.55;display:block">
+          ⚠️ Analyzing live NSE data...<br>
+          This is for <strong>educational purposes only</strong>.<br>
+          Connect to <strong>Dante AI</strong> for live brain power.
+        </span>
+      </div>`;
+
+    if (!match) {
+      return `<span>I've scanned NSE/BSE for your query. 🔍</span><br><br>
+        <span style="color:var(--text-mid)">I can help with: <strong style="color:var(--text-hi)">stocks, indices, sectors, IPOs, FII flows, RBI policy, technicals, SIPs</strong>.</span>
+        ${footer}`;
+    }
+
+    const {icon, t} = match;
+    const isBuy  = /buy|invest|good|worth|should/.test(q);
+    const isSell = /sell|exit|book|profit/.test(q);
+    const isTech = /support|resistance|level|chart|target/.test(q);
+    const isWhat = /what|explain|meaning|how/.test(q);
+
+    let body = '';
+    if (isBuy) {
+      body = `${icon} <strong>${t}</strong> — Buy Analysis<br><br>
+        Key factors to evaluate:<br>
+        • <span style="color:var(--green)">Fundamentals</span>: P/E vs sector avg, revenue growth, debt-to-equity<br>
+        • <span style="color:var(--blue)">Technicals</span>: 200-DMA trend, RSI zone, volume confirmation<br>
+        • <span style="color:var(--amber)">Macro</span>: Sector tailwinds, FII sentiment, upcoming results`;
+    } else if (isSell) {
+      body = `${icon} <strong>${t}</strong> — Exit Strategy<br><br>
+        Consider booking profits when:<br>
+        • Stock is 15–20% above cost near strong resistance<br>
+        • RSI crosses <strong>75+</strong> (overbought)<br>
+        • Negative quarterly guidance or promoter selling detected`;
+    } else if (isTech) {
+      body = `${icon} <strong>${t}</strong> — Technical Snapshot<br><br>
+        Levels to watch:<br>
+        • <span style="color:var(--green)">Support</span>: 20-DMA & prev swing low<br>
+        • <span style="color:var(--red)">Resistance</span>: 52W high / Fib 0.618 level<br>
+        • Volume must confirm any breakout — without it, suspect the move`;
+    } else if (isWhat) {
+      body = `${icon} <strong>${t}</strong> — Concept Explained<br><br>
+        This is a core Indian market concept. It helps traders and investors assess risk/reward in NSE-listed instruments. Understanding it is essential before placing capital. Always cross-reference multiple indicators.`;
+    } else {
+      body = `${icon} Scanning live data for <strong>${t}</strong>...<br><br>
+        Key metrics to track:<br>
+        • Recent price action vs sector peers<br>
+        • Institutional holding changes (FII/DII data)<br>
+        • Upcoming quarterly results & management guidance`;
+    }
+
+    return body + footer;
+  }
+
+  // ── UI helpers ───────────────────────────────────────────
+  let BOT_BUSY = false;
+  const chatBox = document.getElementById('chat-box');
+
+  function appendBubble(html, isUser) {
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble';
+    wrap.style.cssText = `display:flex;gap:8px;align-items:flex-start;${isUser?'justify-content:flex-end':''}`;
+
+    if (isUser) {
+      wrap.innerHTML = `
+        <div style="background:rgba(0,255,136,.09);border:1px solid rgba(0,255,136,.18);border-radius:14px 14px 2px 14px;padding:9px 12px;font-size:11px;line-height:1.6;max-width:88%;color:var(--text-hi)">${html}</div>
+        <div style="width:24px;height:24px;border-radius:8px;background:rgba(0,255,136,.14);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px">🧑</div>`;
+    } else {
+      wrap.innerHTML = `
+        <div style="width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,#38bdf8,#7b61ff);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px">🤖</div>
+        <div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18);border-radius:14px 14px 14px 2px;padding:9px 12px;font-size:11px;line-height:1.6;max-width:88%;color:var(--text-hi)">${html}</div>`;
+    }
+    chatBox.appendChild(wrap);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function showThinking() {
+    const wrap = document.createElement('div');
+    wrap.id = 'think-bubble';
+    wrap.className = 'bubble';
+    wrap.style.cssText = 'display:flex;gap:8px;align-items:flex-start';
+    wrap.innerHTML = `
+      <div style="width:24px;height:24px;border-radius:8px;background:linear-gradient(135deg,#38bdf8,#7b61ff);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;margin-top:1px">🤖</div>
+      <div style="background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18);border-radius:14px 14px 14px 2px;padding:10px 14px;display:flex;align-items:center;gap:8px">
+        <span id="think-lbl" style="font-size:10px;color:var(--text-mid)">Analyzing NSE data</span>
+        <div style="display:flex;gap:3px;align-items:center">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        </div>
+      </div>`;
+    chatBox.appendChild(wrap);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    // Cycle label text
+    const labels = ['Analyzing NSE data','Scanning indicators','Checking FII flows','Building response'];
+    let li = 0;
+    wrap._tmr = setInterval(()=>{
+      li=(li+1)%labels.length;
+      const el=document.getElementById('think-lbl');
+      if(el) el.textContent=labels[li];
+    }, 750);
+  }
+
+  function removeThinking() {
+    const el = document.getElementById('think-bubble');
+    if (el) { clearInterval(el._tmr); el.remove(); }
+  }
+
+  // ── Main send ────────────────────────────────────────────
+  async function sendMessage() {
+    const inp = document.getElementById('chat-input');
+    const msg = inp.value.trim();
+    if (!msg || BOT_BUSY) return;
+
+    inp.value = '';
+    inp.style.height = 'auto';
+    document.getElementById('char-count').textContent = '0/220';
+
+    const chips = document.getElementById('chip-row');
+    if (chips) chips.remove();
+
+    appendBubble(msg, true);
+    BOT_BUSY = true;
+    document.getElementById('send-btn').disabled = true;
+    showThinking();
+
+    // ── Live AI path ──────────────────────────────────────
+    if (!DEMO_MODE && LIVE_API_KEY) {
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method:'POST',
+          headers:{'Content-Type':'application/json','x-api-key':LIVE_API_KEY,'anthropic-version':'2023-06-01'},
+          body: JSON.stringify({
+            model:'claude-sonnet-4-20250514', max_tokens:400,
+            system:'You are NiftyBot, a concise Indian stock market educator for NSE/BSE. Reply in 4–6 lines max. Use bullet points. Add 1–2 emojis. Never give direct buy/sell advice — frame as educational only.',
+            messages:[{role:'user',content:msg}]
+          })
+        });
+        const d = await res.json();
+        removeThinking();
+        appendBubble(d?.content?.[0]?.text || buildReply(msg), false);
+      } catch {
+        removeThinking();
+        appendBubble(buildReply(msg), false);
+      }
+      BOT_BUSY=false;
+      document.getElementById('send-btn').disabled=false;
+      return;
+    }
+
+    // ── Demo simulation path (default) ───────────────────
+    //    1 000ms "Thinking…" delay → simulated smart reply
+    setTimeout(()=>{
+      removeThinking();
+      appendBubble(buildReply(msg), false);
+      BOT_BUSY = false;
+      document.getElementById('send-btn').disabled = false;
+    }, 1000 + Math.random()*700);
+  }
+
+  function sendChip(btn) {
+    const txt = btn.textContent.replace(/^[^\w₹]+/,'').trim();
+    document.getElementById('chat-input').value = txt;
+    sendMessage();
+  }
+
+  function handleKey(e) {
+    if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  // Auto-resize + char counter
+  document.getElementById('chat-input').addEventListener('input', function(){
+    this.style.height='auto';
+    this.style.height=Math.min(this.scrollHeight,76)+'px';
+    document.getElementById('char-count').textContent=`${this.value.length}/220`;
+  });
+  </script>
+</body>
+</html>
